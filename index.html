@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>풀스로틀 그랑프리</title>
+<meta name="claude:search" content="차 20대와 서킷 20곳 중에서 골라 달리는 3D 레이싱 게임. AI 상대 7대와 겨루는 레이스와 내 최고 기록의 고스트와 달리는 타임어택이 있고, 드리프트로 부스터를 모은다. 해안도로, 단풍 산길, 밤 도심, 붉은 협곡, 설원 서킷이 햇빛과 풍경까지 다르게 펼쳐진다. 3D racing game, arcade racer, kart-style driving, time trial.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,800&family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+:root{--ink:#14161a;--paper:#fff;--red:#e1251b;--soft:#eceef0;--mute:#5a6069;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:#cfeaf2;color:var(--ink);font:15px/1.45 "IBM Plex Sans KR","Malgun Gothic",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
+h1,h2{font:400 34px/1.05 "Black Han Sans","Malgun Gothic",sans-serif;margin:0}
+p{margin:0}
+button{font:inherit;color:inherit;background:var(--soft);border:0;border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#dfe2e5}
+button:focus-visible{outline:3px solid #1477e0;outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+.main{background:var(--red);color:#fff;font:400 24px/1 "Black Han Sans","Malgun Gothic",sans-serif;min-height:58px}
+.main:hover{background:#c41c13}
+.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-style:italic;font-weight:800;font-variant-numeric:tabular-nums}
+
+/* 메뉴: 가운데는 비워 3D 차고를 보여준다 */
+#menu{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,318px) minmax(0,1fr) minmax(0,318px);grid-template-rows:auto minmax(0,1fr) auto;gap:14px 20px;padding:20px;pointer-events:none}
+#menu>*{pointer-events:auto}
+#menu h1{grid-column:1/-1;font-size:clamp(34px,4.4vw,52px);color:#fff;text-shadow:0 3px 0 rgba(20,22,26,.55),0 0 24px rgba(20,22,26,.35);pointer-events:none}
+.panel{background:var(--paper);border-radius:6px;padding:14px;overflow:auto;align-self:start;max-height:100%}
+#tracks{grid-column:1;grid-row:2/4;display:grid;gap:6px;padding:8px}
+#tracks button{display:grid;grid-template-columns:78px 1fr;gap:12px;align-items:center;text-align:left;padding:9px 10px;background:none}
+#tracks button:hover{background:var(--soft)}
+#tracks button[aria-pressed=true]{background:var(--ink)}
+#tracks svg{width:78px;fill:none;stroke:var(--ink);stroke-width:4;stroke-linejoin:round}
+#tracks [aria-pressed=true] svg{stroke:#fff}
+#tracks b{display:block;font:400 19px/1.2 "Black Han Sans","Malgun Gothic",sans-serif}
+#tracks small{display:block;font-size:13px;color:var(--mute);line-height:1.35}
+#tracks [aria-pressed=true] small{color:#c9cdd3}
+#spec{grid-column:3;grid-row:2/4;display:grid;gap:12px}
+#spec h2 span{display:block;font:600 14px/1.4 "IBM Plex Sans KR","Malgun Gothic",sans-serif;color:var(--mute)}
+#stats{margin:0;display:grid;gap:5px}
+#stats div{display:grid;grid-template-columns:62px 1fr 58px;align-items:center;gap:8px;font-size:14px}
+#stats dd{margin:0;height:9px;background:var(--soft);border-radius:2px;overflow:hidden}
+#stats dd i{display:block;height:100%;background:var(--red);transition:width .25s}
+#stats .v{background:none;height:auto;font-size:13px;text-align:right}
+#paint{display:flex;gap:4px}
+#paint button{flex:1;padding:6px;background:none}
+#paint button[aria-pressed=true]{background:var(--ink)}
+#paint i{display:block;height:30px;border-radius:3px;border:1px solid rgba(0,0,0,.25)}
+.seg{display:flex;gap:4px}.seg button{flex:1;padding:0 4px}
+.opt{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:6px 8px;font-size:14px}
+#raceopt.dim{opacity:.4}
+#go{width:100%}
+#credit{font-size:12px;color:var(--mute)}#credit a{color:inherit}
+#pick{grid-column:2;grid-row:3;justify-self:center;display:flex;gap:4px;padding:6px;max-width:100%;background:var(--paper);border-radius:6px}
+#pick #cars{display:flex;gap:0;overflow-x:auto;scrollbar-width:thin}
+#pick button{padding:0 10px;white-space:nowrap;background:none;flex:none}
+#pick button:hover{background:var(--soft)}#pick button[aria-pressed=true]{background:var(--ink)}
+@media(max-width:1180px) and (min-width:900px){#menu{grid-template-columns:minmax(0,270px) minmax(0,1fr) minmax(0,290px);gap:12px;padding:14px}#tracks button{grid-template-columns:56px 1fr}#tracks svg{width:56px}}
+@media(max-height:760px) and (min-width:900px){#menu{gap:8px 14px;padding:12px}#menu h1{font-size:32px}#spec{gap:8px}#cdesc{display:none}#tracks button{padding-block:4px}.main{min-height:48px}}
+@media(max-width:899px){
+  #menu{display:flex;flex-direction:column;gap:8px;padding:14px 0 0;overflow-y:auto}
+  #menu h1{padding:0 16px;font-size:34px}
+  #menu::before{content:"";order:1;flex:1 0 34vh}
+  #menu h1{order:0}#pick{order:2;flex:none;max-width:calc(100% - 24px)}#prev,#next{display:none}#pick{justify-content:safe center;align-self:center}
+  #tracks{order:3;display:flex;flex:none;width:100%;border-radius:0;overflow-x:auto;scroll-snap-type:x proximity}
+  #tracks button{flex:0 0 250px;scroll-snap-align:center}
+  #spec{order:4;flex:none;width:100%;border-radius:0;margin-top:-8px;padding-bottom:78px;overflow:visible;max-height:none}
+  #go{position:fixed;left:12px;bottom:10px;width:calc(100% - 24px);z-index:2;box-shadow:0 0 0 4px #fff}
+}
+@media(max-width:899px) and (min-width:600px){#spec{grid-template-columns:1fr 1fr;gap:10px 24px}#spec>*{grid-column:1}#spec>.r{grid-column:2}#spec>h2{grid-row:1}#spec>#cdesc{grid-row:2}#spec>#stats{grid-row:3/6}#spec>#paint{grid-column:2;grid-row:1}}
+
+/* 주행 화면 */
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff}
+#hud button{pointer-events:auto}
+.slab{background:rgba(18,20,24,.82);border-radius:4px}
+#tl{position:absolute;left:16px;top:16px;display:grid;gap:8px;justify-items:start}
+#posbox{display:flex;align-items:baseline;padding:2px 16px 4px 12px;background:var(--red);border-radius:4px;font-size:58px;line-height:1}
+#posbox small{font-size:26px;font-weight:600;margin-left:3px}
+#tower{list-style:none;margin:0;padding:5px;width:184px;font-size:14px}
+#tower li{display:grid;grid-template-columns:20px 1fr auto;gap:6px;padding:2px 7px;border-radius:2px}
+#tower li.me{background:#fff;color:var(--ink);font-weight:600}
+#tower em{font-style:normal;font-variant-numeric:tabular-nums;opacity:.8}
+#tr{position:absolute;right:16px;top:16px;display:grid;gap:8px;justify-items:end}
+#times{padding:8px 14px;display:grid;grid-template-columns:auto auto;gap:0 14px;align-items:baseline;text-align:right}
+#times span{font-size:13px;opacity:.75;text-align:left}
+#times b{font-size:27px;line-height:1.1}#times b small{font-size:18px}
+#times b#lbest{font-size:19px}
+#map{width:170px;height:170px}
+#btns{display:flex;gap:6px}
+#btns button{background:rgba(18,20,24,.82);color:#fff;font-size:14px;padding:0 12px}
+#dash{position:absolute;right:20px;bottom:18px;width:250px;padding:8px 16px 12px}
+#dash .row{display:flex;align-items:baseline;gap:8px}
+#kmh{font-size:76px;line-height:.95;margin-left:auto}
+#gear{font-size:40px;line-height:1;color:var(--ink);background:#fff;border-radius:3px;padding:0 9px 3px;align-self:center}
+.bar{height:9px;background:rgba(255,255,255,.2);border-radius:2px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:#fff;transform-origin:left}
+.bar i.hot{background:var(--red)}
+#nbar{height:14px}#nbar i{background:#35b6ff}#nbar.on i{background:#ffd23a}
+#nl{display:flex;justify-content:space-between;font-size:13px;margin-top:6px;opacity:.85}
+#msg{position:absolute;left:0;right:0;top:24%;text-align:center;font:400 clamp(34px,6vw,64px)/1.1 "Black Han Sans","Malgun Gothic",sans-serif;text-shadow:0 3px 0 rgba(18,20,24,.7),0 0 20px rgba(18,20,24,.4)}
+#wrong{position:absolute;left:50%;top:42%;transform:translateX(-50%);background:var(--red);padding:10px 22px;border-radius:4px;font:400 28px/1.1 "Black Han Sans","Malgun Gothic",sans-serif;white-space:nowrap}
+#lamps{position:absolute;left:50%;top:15%;transform:translateX(-50%);display:flex;gap:12px;padding:12px 16px;background:#14161a;border-radius:8px}
+#lamps i{width:clamp(38px,6vw,58px);aspect-ratio:1;border-radius:50%;background:#33373d;box-shadow:inset 0 4px 8px rgba(0,0,0,.6)}
+#lamps.n1 i:nth-child(-n+1),#lamps.n2 i:nth-child(-n+2),#lamps.n3 i{background:#ff2b1f;box-shadow:0 0 26px #ff2b1f}
+#lamps.go i{background:#2fdc62;box-shadow:0 0 26px #2fdc62}
+#speed{position:absolute;inset:0;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 46%,rgba(255,255,255,.0) 0 2.6deg,rgba(255,255,255,.55) 2.9deg 3.1deg,rgba(255,255,255,0) 3.4deg 7.3deg);-webkit-mask:radial-gradient(ellipse at 50% 46%,transparent 48%,#000 95%);mask:radial-gradient(ellipse at 50% 46%,transparent 48%,#000 95%)}
+#keys{position:absolute;left:16px;bottom:18px;padding:8px 14px;font-size:13px;display:grid;grid-template-columns:auto auto;gap:1px 12px}
+#keys b{font-weight:600}
+body:not([data-state=count]) #keys{display:none}
+#pad{display:none}
+.touch #pad{display:block}.touch #keys{display:none!important}
+#pad button{position:absolute;bottom:22px;width:76px;height:76px;border-radius:50%;background:rgba(18,20,24,.6);border:2px solid rgba(255,255,255,.65);color:#fff;padding:0;font-size:15px;touch-action:none}
+#pad .dn{background:var(--red)}
+#pad [data-key=l]{left:16px}#pad [data-key=r]{left:104px}#pad [data-key=d]{right:16px}#pad [data-key=hand]{right:104px}#pad [data-key=boost]{right:58px;bottom:108px}
+.touch #dash{right:auto;left:16px;bottom:112px;width:164px;padding:6px 10px 9px}.touch #kmh{font-size:44px}.touch #gear{font-size:24px}
+@media(max-width:760px){#tl{left:10px;top:10px}#tr{right:10px;top:10px}#posbox{font-size:42px}#tower{width:142px;font-size:13px}#tower li:nth-child(n+6):not(.me){display:none}#map{width:104px;height:104px}#times{padding:6px 10px}#times b{font-size:21px}#btns button{padding:0 8px;font-size:13px}#dash{width:200px;right:12px;bottom:12px}#kmh{font-size:56px}#keys{left:10px;bottom:12px}}
+@media(max-height:520px){#tower{display:none}#map{width:92px;height:92px}.touch #dash{top:auto;bottom:22px;right:auto;left:50%;transform:translateX(-50%)}}
+
+/* 일시정지·결과 */
+.sheet{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(18,20,24,.35)}
+.sheet>div{background:#fff;border-radius:6px;padding:24px;width:min(480px,100%);max-height:100%;overflow:auto;display:grid;gap:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}.acts button{flex:1 1 130px;font-weight:600;min-height:52px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td{padding:6px 8px}td:last-child{text-align:right}td:first-child{width:28px;font-weight:600}
+td i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:8px;border:1px solid rgba(0,0,0,.3)}
+tr:nth-child(even){background:#f5f6f7}tr.me{background:var(--red);color:#fff;font-weight:600}
+@media(max-width:420px){.cn{display:none}}
+#carload{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:4px;white-space:nowrap;pointer-events:none}
+#load{position:fixed;left:50%;bottom:44%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:4px;z-index:5;white-space:nowrap}
+#fail{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:24px;background:#fff;z-index:9}
+</style>
+</head>
+<body data-state="menu">
+<canvas id="view" tabindex="-1" aria-label="3D 주행 화면"></canvas>
+
+<main id="menu">
+  <h1>풀스로틀 그랑프리</h1>
+  <section id="tracks" class="panel" aria-label="서킷 선택"></section>
+  <nav id="pick" aria-label="차량 선택"><button id="prev" data-step="-1" aria-label="이전 차">◀</button><div id="cars"></div><button id="next" data-step="1" aria-label="다음 차">▶</button></nav>
+  <section id="spec" class="panel" aria-label="차량 정보와 경기 설정">
+    <h2><span><span id="ckind" style="display:inline"></span> <span id="ccount" style="display:inline"></span></span><b id="cname" style="font-weight:400"></b></h2>
+    <p id="cdesc"></p>
+    <dl id="stats"></dl>
+    <div id="paint" role="group" aria-label="차량 색상"></div>
+    <div class="seg r" role="group" aria-label="경기 방식"><button id="m-race" data-mode="race">레이스</button><button id="m-time" data-mode="time">타임어택</button></div>
+    <div id="raceopt" class="opt r">
+      <span>랩 수</span><div class="seg"><button id="l1" data-laps="1">1</button><button id="l3" data-laps="3">3</button><button id="l5" data-laps="5">5</button></div>
+      <span>상대</span><div class="seg"><button id="v0" data-level="0">쉬움</button><button id="v1" data-level="1">보통</button><button id="v2" data-level="2">어려움</button></div>
+    </div>
+    <button id="go" class="main r">출발하기</button>
+    <p id="credit" class="r">차량 모델: <a href="https://tevy.dev" target="_blank" rel="noopener">tevy.dev</a> (CC0)</p>
+  </section>
+</main>
+
+<div id="hud" hidden>
+  <div id="speed"></div>
+  <div id="tl"><div id="posbox" class="num"><span id="pos">8</span><small>/8</small></div><ol id="tower" class="slab"></ol></div>
+  <div id="tr">
+    <div id="btns"><button id="bcam">시점</button><button id="bmute">소리 끄기</button><button id="bpause">일시정지</button></div>
+    <div id="times" class="slab"><span>랩</span><b class="num"><span id="lap" style="all:unset">1</span><small id="totlap"></small></b><span>현재</span><b class="num" id="ltime">0:00.000</b><span>최고</span><b class="num" id="lbest"></b></div>
+    <canvas id="map" width="300" height="300"></canvas>
+  </div>
+  <div id="lamps"><i></i><i></i><i></i></div>
+  <div id="msg" role="status"></div>
+  <div id="wrong" hidden>반대 방향입니다</div>
+  <div id="keys" class="slab"><b>방향키 / WASD</b><span>운전</span><b>Space</b><span>드리프트 (부스터 충전)</span><b>Shift</b><span>부스터</span><b>C</b><span>시점 전환</span><b>R</b><span>트랙 복귀</span><b>Esc</b><span>일시정지</span></div>
+  <div id="dash" class="slab"><div class="row"><span id="gear" class="num">1</span><span id="kmh" class="num">0</span><span>km/h</span></div><div class="bar"><i id="rpm"></i></div><div id="nl"><span>부스터</span></div><div id="nbar" class="bar" style="margin-top:2px"><i id="nitro"></i></div></div>
+  <div id="pad"><button data-key="l" aria-label="왼쪽">◀</button><button data-key="r" aria-label="오른쪽">▶</button><button data-key="d">브레이크</button><button data-key="hand">드리프트</button><button data-key="boost">부스터</button></div>
+</div>
+
+<div id="pause" class="sheet" hidden><div role="dialog" aria-label="일시정지"><h2>일시정지</h2><div class="acts"><button id="resume" class="main">계속하기</button><button id="restart">처음부터</button><button id="quit">메뉴로</button></div></div></div>
+<div id="result" class="sheet" hidden><div role="dialog" aria-label="경기 결과"><div><h2 id="rtitle"></h2><p id="rsub"></p></div><table><tbody id="rtable"></tbody></table><div class="acts"><button id="again" class="main">다시 달리기</button><button id="tomenu">차와 서킷 바꾸기</button></div></div></div>
+<div id="carload" hidden>차량을 불러오는 중</div>
+<div id="load">서킷을 준비하는 중</div>
+<div id="fail" hidden><div><h2>3D 화면을 열 수 없습니다</h2><p>브라우저 설정에서 하드웨어 가속(WebGL)을 켠 뒤 다시 열어 주세요.</p></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/cars.js"></script>
+<script src="js/racekit.js"></script>
+<script src="js/models.js"></script>
+<script src="js/world.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
